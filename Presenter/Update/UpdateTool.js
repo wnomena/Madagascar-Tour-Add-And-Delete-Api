@@ -1,8 +1,39 @@
 const { Equipement } = require("../../Modes/models")
+const { updateRecordsById } = require("./BatchUpdate")
 
 const fields = ["equipment", "circuit_id"]
 
 async function UpdateTool(id, data, callback) {
+    if (Array.isArray(data)) {
+        try {
+            const result = await updateRecordsById(
+                Equipement,
+                data,
+                fields,
+                (values) => {
+                    if (Object.prototype.hasOwnProperty.call(values, "equipment")) {
+                        if (typeof values.equipment !== "string" || !values.equipment.trim()) {
+                            return { error: "L'équipement doit être une chaîne non vide" }
+                        }
+                        values.equipment = values.equipment.trim()
+                    }
+                    if (Object.prototype.hasOwnProperty.call(values, "circuit_id")) {
+                        const circuitId = Number(values.circuit_id)
+                        if (!Number.isInteger(circuitId) || circuitId <= 0) {
+                            return { error: "Identifiant de circuit invalide" }
+                        }
+                        values.circuit_id = circuitId
+                    }
+                    return { values }
+                },
+                "Équipement"
+            )
+            return callback(result)
+        } catch (error) {
+            return callback({ status: "ko", message: error.message })
+        }
+    }
+
     const recordId = Number(id)
     if (!Number.isInteger(recordId) || recordId <= 0) {
         return callback({ status: "ko", message: "Identifiant invalide" })

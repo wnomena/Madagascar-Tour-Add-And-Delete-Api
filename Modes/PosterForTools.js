@@ -22,6 +22,7 @@ class ToolClass {
             created :  this.created,
             equipment : this.equipment,
             circuit_id : this.circuit_id
+
         }
     }
 }

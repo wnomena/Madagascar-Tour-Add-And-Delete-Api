@@ -1,4 +1,5 @@
 const express = require("express")
+const cors = require("cors")
 const FileUpload = require("express-fileupload")
 const {sequelize, Contact} = require("./Modes/models")
 const {SetNewTour} = require("./Presenter/SetterForTours")
@@ -15,7 +16,14 @@ const { UpdateTour } = require("./Presenter/Update/UpdateTour")
 const { UpdateTool } = require("./Presenter/Update/UpdateTool")
 const { UpdateIncluded } = require("./Presenter/Update/UpdateIncluded")
 const { UpdateAdrenaline } = require("./Presenter/Update/UpdateAdrenaline")
+const { SetNewItinerary } = require("./Presenter/SetterForItinerary")
+const { UpdateItinerary } = require("./Presenter/Update/UpdateItinerary")
+const { loginWithGoogle, authenticateSession, GetallDataFromCookies, logout } = require("./auth")
 const app = express()
+app.use(cors({
+    origin: "http://localhost:8443", // L'URL exacte du frontend (sans slash final, jamais "*")
+    credentials: true                // Autorise l'envoi et la réception de cookies
+}));
 app.use(express.json())
 app.use(FileUpload({
     createParentPath : false
@@ -29,9 +37,22 @@ sequelize.authenticate()
     .then(() => 
         sequelize.sync())
             .then(() => {
-            app.route("/tour")
+                app.post("/login", loginWithGoogle)
+                app.post("/logout", logout)
+            /*    app.use(authenticateSession) */
+                app.get("/me", GetallDataFromCookies)
+                app.route("/itinerary")
+                    .post(async (req,res) => {
+                        const result = await SetNewItinerary(req.body)
+                        return res.status(result.statusCode).json(result.body)
+                    })
+                    .put(async (req,res) => {
+                        const result = await UpdateItinerary(req.query.id, req.body)
+                        return res.status(result.statusCode).json(result.body)
+                    })
+                app.route("/tour")
                     .post((req,res) => {
-                        const Formulaire = {...req.body, ...req.files}
+                        const Formulaire = {...req.body}
                         SetNewTour(Formulaire,(value) => {
                         const status = value.status == "ok" ? 200 : 400
                         return res.status(parseInt(status)).json({
@@ -53,27 +74,27 @@ sequelize.authenticate()
                             return res.status(status).json(e)
                         })
                     })
-            app.post("/tool",(req,res) => {
+            app.post("/equipment",(req,res) => {
                 const equipement = req.body
                 ToolSetter(new ToolClass(undefined,undefined,equipement["equipment"],equipement["circuit_id"]),(e) => {
-                    const status = e == "ok" ? 200 : 400
-                    return res.status(parseInt(status)).json({ status : e.status}) 
+                    const status = e.status === "ok" ? 200 : 400
+                    return res.status(parseInt(status)).json({ status : e.status, message : e.message }) 
                 })
             })
-            app.put("/tool",(req,res) => {
+            app.put("/equipment",(req,res) => {
                 UpdateTool(req.query.id, req.body, (e) => {
                     const status = e.status === "ok" ? 200 : 400
                     return res.status(status).json(e)
                 })
             })
-            app.post("/included_in_price",(req,res) => {
+            app.post("/included",(req,res) => {
                 const equipement = req.body
                 IncludedSetter(new ToolClass(undefined,undefined,equipement["content"],equipement["circuit_id"]),(e) => {
-                    const status = e == "ok" ? 200 : 400
-                    return res.status(parseInt(status)).json({ status : e.status}) 
+                    const status = e.status === "ok" ? 200 : 400
+                    return res.status(status).json({ status : e.status, message : e.message }) 
                 })
             })
-            app.put("/included_in_price",(req,res) => {
+            app.put("/included",(req,res) => {
                 UpdateIncluded(req.query.id, req.body, (e) => {
                     const status = e.status === "ok" ? 200 : 400
                     return res.status(status).json(e)
@@ -82,8 +103,8 @@ sequelize.authenticate()
             app.post("/adrenaline",(req,res) => {
                 const equipement = req.body
                 AdrenalineSetter(new ToolClass(undefined,undefined,equipement["content"],equipement["circuit_id"]),(e) => {
-                    const status = e == "ok" ? 200 : 400
-                    return res.status(parseInt(status)).json({ status : e.status}) 
+                    const status = e.status === "ok" ? 200 : 400
+                    return res.status(status).json({ status : e.status, message : e.message }) 
                 })
             })
             app.put("/adrenaline",(req,res) => {

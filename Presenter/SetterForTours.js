@@ -20,7 +20,7 @@ function ReturnerResult(data) {
     return final.data
 }
 /**
- *@param {object} data - Champs du formulaire multipart et fichier image
+ *@param {object} data - Champs du circuit, dont le nom du fichier image
  *@returns {ResponseType}
  */
 function SetNewTour(data,calllback) {
@@ -32,30 +32,19 @@ function SetNewTour(data,calllback) {
                 message : "Le nom du circuit est requis"
             })
         }
-        if(!data.image || typeof data.image.name !== "string") {
+        if(typeof data.image !== "string" || !data.image.trim()) {
             return calllback({
                 status : "ko",
-                message : "Le fichier image est requis"
+                message : "Le nom du fichier image est requis"
             })
         }
-const file_extention = data.image.name.split(".").pop()
-        console.log(file_extention)
-
-        const name = data.image.name
-                            .normalize("NFD")
-                            .replace(/[\u0300-\u036f]/g, "")
-                            .trim()
-                            .replace(/\s+/g, "_")
-                            .replace(/[^a-zA-Z0-9_]/g, "")
-                            .replace(/^_+|_+$/g, "")
-        const filename_will = name.split(file_extention.toString())[0] + "." + file_extention
         const data_before_commit = Circuit.build({
             title : data.title,
             subtitle : data.subtitle,
             duration : data.duration,
             difficulty : data.difficulty,
             price : data.price,
-            image : filename_will,
+            image : data.image,
             description : data.description
         })
         data_before_commit.save().then((value) => {
