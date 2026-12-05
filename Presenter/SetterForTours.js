@@ -1,6 +1,4 @@
-const path = require("node:path")
-const {Circuit} = require("../Modes/models")
-const {ResponseType} = require("../Modes/ResponseModel")
+const { Circuit, Equipement, Included, Itineraire, Adrenaline, sequelize } = require("../Modes/models")
 
 function ReturnerResult(data) {
     const final = {
@@ -23,48 +21,59 @@ function ReturnerResult(data) {
  *@param {object} data - Champs du circuit, dont le nom du fichier image
  *@returns {ResponseType}
  */
-function SetNewTour(data,calllback) {
-    console.log(data)
+async function SetNewTour(data,calllback) {
     try {
-        if(!data) {
+        if(!data || typeof data !== "object" || Array.isArray(data)) {
             return calllback({
                 status : "ko",
-                message : "Le nom du circuit est requis"
+                message : "Données invalides"
             })
         }
-        if(typeof data.image !== "string" || !data.image.trim()) {
+        const fields = ["title", "subtitle", "duration", "difficulty", "price", "image", "description"]
+        const values = Object.fromEntries(fields
+            .filter((field) => Object.prototype.hasOwnProperty.call(data, field) && data[field] !== undefined)
+            .map((field) => [field, data[field]]))
+
+        if (Object.prototype.hasOwnProperty.call(data, "id")) {
+            const id = Number(data.id)
+            if (!Number.isInteger(id) || id <= 0) {
+                return calllback({ status: "ko", message: "Identifiant invalide" })
+            }
+            if (Object.keys(values).length === 0) {
+                return calllback({ status: "ko", message: "Aucune donnée à modifier" })
+            }
+
+            const updatedId = await sequelize.transaction(async (transaction) => {
+                const tour = await Circuit.findByPk(id, { transaction })
+                if (!tour) return null
+
+                await tour.update(values, { transaction })
+                await Promise.all([
+                    Equipement.destroy({ where: { circuit_id: id }, transaction }),
+                    Itineraire.destroy({ where: { circuit_id: id }, transaction }),
+                    Included.destroy({ where: { circuit_id: id }, transaction }),
+                    Adrenaline.destroy({ where: { circuit_id: id }, transaction })
+                ])
+                return id
+            })
+
+            if (updatedId === null) {
+                return calllback({ status: "ko", message: "Tour introuvable" })
+            }
+            return calllback({ status: "ok", message: updatedId })
+        }
+
+        if (typeof data.image !== "string" || !data.image.trim()) {
             return calllback({
                 status : "ko",
                 message : "Le nom du fichier image est requis"
             })
         }
-        const data_before_commit = Circuit.build({
-            title : data.title,
-            subtitle : data.subtitle,
-            duration : data.duration,
-            difficulty : data.difficulty,
-            price : data.price,
-            image : data.image,
-            description : data.description
-        })
-        data_before_commit.save().then((value) => {
-            calllback({
-                status : "ok",
-                message : value.getDataValue("id")
-            })  
-        }).catch((err) => {
-            console.log(err)
-            calllback({
-                status : "ko",
-                message : err
-            })
-        })
+
+        const tour = await Circuit.create(values)
+        return calllback({ status: "ok", message: tour.getDataValue("id") })
     } catch (error) {
-                    console.log(error)
-        calllback({
-            status : "ko",
-            message : error
-        })
+        return calllback({ status: "ko", message: error.message })
     }
 }
 module.exports = {

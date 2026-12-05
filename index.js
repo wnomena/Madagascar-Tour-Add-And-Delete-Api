@@ -3,21 +3,15 @@ const cors = require("cors")
 const FileUpload = require("express-fileupload")
 const {sequelize, Contact} = require("./Modes/models")
 const {SetNewTour} = require("./Presenter/SetterForTours")
-const { ResponseType } = require("./Modes/ResponseModel")
 const {GetterForContacts} = require("./Presenter/GetterForContact")
 const { StandardContact } = require("./Modes/PosterForContact")
-const { UpdateToSeen } = require("./Presenter/UpdaterForContact")
 const {ToolSetter} = require("./Presenter/ToolSetter")
 const { ToolClass } = require("./Modes/PosterForTools")
 const {IncludedSetter} = require("./Presenter/IncludedSetter")
 const { AdrenalineSetter } = require("./Presenter/SetterForAdrenaline")
 const { DeleteTour } = require("./Presenter/DeleteTour")
 const { UpdateTour } = require("./Presenter/Update/UpdateTour")
-const { UpdateTool } = require("./Presenter/Update/UpdateTool")
-const { UpdateIncluded } = require("./Presenter/Update/UpdateIncluded")
-const { UpdateAdrenaline } = require("./Presenter/Update/UpdateAdrenaline")
 const { SetNewItinerary } = require("./Presenter/SetterForItinerary")
-const { UpdateItinerary } = require("./Presenter/Update/UpdateItinerary")
 const { loginWithGoogle, authenticateSession, GetallDataFromCookies, logout } = require("./auth")
 const app = express()
 app.use(cors({
@@ -44,10 +38,6 @@ sequelize.authenticate()
                 app.route("/itinerary")
                     .post(async (req,res) => {
                         const result = await SetNewItinerary(req.body)
-                        return res.status(result.statusCode).json(result.body)
-                    })
-                    .put(async (req,res) => {
-                        const result = await UpdateItinerary(req.query.id, req.body)
                         return res.status(result.statusCode).json(result.body)
                     })
                 app.route("/tour")
@@ -81,12 +71,6 @@ sequelize.authenticate()
                     return res.status(parseInt(status)).json({ status : e.status, message : e.message }) 
                 })
             })
-            app.put("/equipment",(req,res) => {
-                UpdateTool(req.query.id, req.body, (e) => {
-                    const status = e.status === "ok" ? 200 : 400
-                    return res.status(status).json(e)
-                })
-            })
             app.post("/included",(req,res) => {
                 const equipement = req.body
                 IncludedSetter(new ToolClass(undefined,undefined,equipement["content"],equipement["circuit_id"]),(e) => {
@@ -94,23 +78,11 @@ sequelize.authenticate()
                     return res.status(status).json({ status : e.status, message : e.message }) 
                 })
             })
-            app.put("/included",(req,res) => {
-                UpdateIncluded(req.query.id, req.body, (e) => {
-                    const status = e.status === "ok" ? 200 : 400
-                    return res.status(status).json(e)
-                })
-            })
             app.post("/adrenaline",(req,res) => {
                 const equipement = req.body
                 AdrenalineSetter(new ToolClass(undefined,undefined,equipement["content"],equipement["circuit_id"]),(e) => {
                     const status = e.status === "ok" ? 200 : 400
                     return res.status(status).json({ status : e.status, message : e.message }) 
-                })
-            })
-            app.put("/adrenaline",(req,res) => {
-                UpdateAdrenaline(req.query.id, req.body, (e) => {
-                    const status = e.status === "ok" ? 200 : 400
-                    return res.status(status).json(e)
                 })
             })
             app.route("/contact")
@@ -146,13 +118,6 @@ sequelize.authenticate()
                                     status : "ko"
                                 })
                             }
-                        })
-                    })
-                    .put((req,res) => {
-                        const id = req.query.id
-                        UpdateToSeen(id,(e) => {
-                            if(e.status == "ok") return res.json({ status : "ok"  })
-                            else if(e.status == "ko") return res.status(400).json({ status : "ko", message : e.err })
                         })
                     })
         app.listen(port,() => console.log("ça marche"))
