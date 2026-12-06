@@ -11,9 +11,11 @@ const { validateItineraryPayload } = require("./ItineraryValidation")
  *   }
  */
 async function SetNewItinerary(data) {
+    console.log("Received data for itinerary:", data) // Debugging line
     const validation = validateItineraryPayload(data)
 
     if (validation.status === "ko") {
+        console.error(validation.message)
         return { statusCode: 400, body: { status: "ko", message: "Données invalides" } }
     }
 

@@ -13,6 +13,7 @@ const { DeleteTour } = require("./Presenter/DeleteTour")
 const { UpdateTour } = require("./Presenter/Update/UpdateTour")
 const { SetNewItinerary } = require("./Presenter/SetterForItinerary")
 const { loginWithGoogle, authenticateSession, GetallDataFromCookies, logout } = require("./auth")
+const { UpdateToSeen } = require("./Presenter/UpdaterForContact")
 const app = express()
 app.use(cors({
     origin: "http://localhost:8443", // L'URL exacte du frontend (sans slash final, jamais "*")
@@ -100,13 +101,13 @@ sequelize.authenticate()
                                     console.log(resultat)
                                     return res.json({
                                         status : "ok",
-                                        data : resultat
+                                        message : resultat
                                     })
                                 }
                                  else if(Array.from(result).length == 0){
-                                return res.status(400).json({
+                                return res.status(200).json({
                                     status : "ko",
-                                    message : "Vide"
+                                    message : []
                                 })
                             }
                             } else if(Array.isArray(result) && result.length == 0) {
@@ -120,6 +121,20 @@ sequelize.authenticate()
                             }
                         })
                     })
+                    .put((req,res) => {
+                        const data = req.body.id
+                        console.log(req.body)
+                        UpdateToSeen(data,(e) => {
+                            const status = e.status === "ok" ? 200 : 400
+                            return res.status(status).json(e)
+                        })
+                    })
+                app.use((req,res) => {
+                    res.status(404).json({
+                        status : "ko",
+                        message : "Route introuvable"
+                    })
+                })
         app.listen(port,() => console.log("ça marche"))
         }).catch((e) => {
             error(e)

@@ -126,7 +126,7 @@ function GetallDataFromCookies(req, res) {
         console.log("Decrypted session:", session) // Debugging line
         return res.status(200).json({
             status: "ok",
-            data: session
+            message : session
         })
     } catch {
         return res.status(401).json({

@@ -45,8 +45,14 @@ async function SetNewTour(data,calllback) {
 
             const updatedId = await sequelize.transaction(async (transaction) => {
                 const tour = await Circuit.findByPk(id, { transaction })
-                if (!tour) return null
+                if (!tour) {
+                    if (typeof values.image !== "string" || !values.image.trim()) {
+                        throw new Error("Le nom du fichier image est requis")
+                    }
 
+                    const createdTour = await Circuit.create(values, { transaction })
+                    return createdTour.getDataValue("id")
+                }
                 await tour.update(values, { transaction })
                 await Promise.all([
                     Equipement.destroy({ where: { circuit_id: id }, transaction }),
@@ -57,9 +63,6 @@ async function SetNewTour(data,calllback) {
                 return id
             })
 
-            if (updatedId === null) {
-                return calllback({ status: "ko", message: "Tour introuvable" })
-            }
             return calllback({ status: "ok", message: updatedId })
         }
 

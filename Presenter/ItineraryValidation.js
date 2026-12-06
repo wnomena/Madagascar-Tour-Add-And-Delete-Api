@@ -23,53 +23,55 @@ function parsePositiveInteger(value) {
  */
 function validateItineraryPayload(data) {
     // Vérification de la structure racine
-    if (!data || typeof data !== "object" || Array.isArray(data)) {
-        return { status: "ko", message: "error" }
+    if (!Array.isArray(data.itinerary)) {
+        return { status: "ko", message: "error 1" }
     }
 
     // Vérification de circuit_id à la racine
     const rootCircuitId = parsePositiveInteger(data.circuit_id)
     if (rootCircuitId === null) {
-        return { status: "ko", message: "error" }
+        return { status: "ko", message: "error 2" }
     }
 
     // Vérification que itinerary est un tableau non vide
     if (!Array.isArray(data.itinerary) || data.itinerary.length === 0) {
-        return { status: "ko", message: "error" }
+        return { status: "ko", message: "error 3" }
     }
 
     const result = []
 
     for (const item of data.itinerary) {
         if (!item || typeof item !== "object" || Array.isArray(item)) {
-            return { status: "ko", message: "error" }
+            return { status: "ko", message: "error 4" }
         }
 
         // Vérification des champs string non vides
         for (const field of ITINERARY_ITEM_FIELDS) {
             if (!Object.prototype.hasOwnProperty.call(item, field) || item[field] === undefined || item[field] === null) {
-                return { status: "ko", message: "error" }
+                return { status: "ko", message: "error 5" }
             }
         }
 
         // Validation de place, order_id, description (string non vide)
-        for (const field of ["place", "order_id", "description"]) {
+        for (const field of ["place", "description"]) {
+            console.log(item[field])
             if (typeof item[field] !== "string" || item[field].trim().length === 0) {
-                return { status: "ko", message: "error" }
+                return { status: "ko", message: "error 6" }
             }
         }
 
         // Validation de day (entier positif)
-        const day = Number(item.day)
-        if (!Number.isInteger(day) || day < 1) {
-            return { status: "ko", message: "error" }
+        for (const field of ["order_id", "day"]) {
+            if (typeof item[field] !== 'number' || !Number.isInteger(item[field]) || item[field] <= 0) {
+                return { status: "ko", message: "error 6 - 2" }
+            }
         }
 
         result.push({
             place: item.place.trim(),
-            order_id: item.order_id.trim(),
+            order_id: item.order_id,
             description: item.description.trim(),
-            day: day,
+            day: item.day,
             circuit_id: rootCircuitId,
         })
     }
@@ -77,4 +79,4 @@ function validateItineraryPayload(data) {
     return { status: "ok", message: result }
 }
 
-module.exports = { parsePositiveInteger, validateItineraryPayload }
+module.exports = { parsePositiveInteger, validateItineraryPayload } 

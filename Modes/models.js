@@ -44,55 +44,80 @@ Circuit.getData = function () {
 }
 
 class Contact extends Model {}
-Contact.init({
-    id : {
-    type : DataTypes.INTEGER,
-    primaryKey : true,
-    autoIncrement : true
-  },
-  name : {
-    type : DataTypes.TEXT,
-    allowNull : false
-  },
-  subject : DataTypes.STRING(250),
-  body : {
-    type : DataTypes.TEXT,
-    allowNull : false
-  },
-  number : DataTypes.TEXT,
-  begining : DataTypes.DATE,
-  number_of_person : {
-    type : DataTypes.INTEGER,
-    defaultValue : 1
-  },
-  circuit_id : {
-    type : DataTypes.INTEGER,
-    references : {
-      model : Circuit,
-      key : "id",
-      deferrable : Deferrable.INITIALLY_IMMEDIATE
-    }
-  },
-  mail : {
-    type : DataTypes.STRING(250),
-    allowNull : false
-  },
-  total_price : {
-    type: DataTypes.INTEGER,
-    allowNull : false
-  }
-  ,
-  Completed : {
-    type : DataTypes.TINYINT,
-    defaultValue : 1
-  }
-},{sequelize,
-    modelName : 'Contact',
-    tableName : "contact",
-    freezeTableName : false,
-    timestamps : false
-  })
 
+Contact.init(
+  {
+    id: {
+      type: DataTypes.INTEGER,
+      primaryKey: true,
+      autoIncrement: true,
+    },
+    name: {
+      type: DataTypes.TEXT,
+      allowNull: false,
+    },
+    subject: {
+      type: DataTypes.STRING(250),
+      allowNull: true,
+    },
+    body: {
+      type: DataTypes.TEXT,
+      allowNull: false,
+    },
+    number: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+    },
+    begining: {
+      type: DataTypes.DATE,
+      allowNull: true,
+    },
+    number_of_person: {
+      type: DataTypes.INTEGER,
+      defaultValue: 1,
+    },
+    circuit_id: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      references: {
+        model: Circuit,
+        key: "id",
+      },
+      deferrable: Deferrable.INITIALLY_IMMEDIATE,
+    },
+    mail: {
+      type: DataTypes.STRING(250),
+      allowNull: false,
+    },
+    total_price: {
+      type: DataTypes.INTEGER,
+      allowNull: false,
+    },
+    Completed: {
+      type: DataTypes.TINYINT,
+      defaultValue: 1,
+    },
+    created_at: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+    },
+    updated_at: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: Sequelize.literal("CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP"),
+    },
+  },
+  {
+    sequelize,
+    modelName: "Contact",
+    tableName: "contact",
+    timestamps: true,
+    createdAt: "created_at",
+    updatedAt: "updated_at",
+    freezeTableName: true,
+  }
+);
 Contact.getData = function () {
   
 }
